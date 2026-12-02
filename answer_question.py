@@ -65,6 +65,13 @@ print("Context for the model:\n", context)
 # The second lookup, ["question"], gets the question inside it.
 # It will read the expected answer after Ollama responds. It must stay out of the model’s input.
 question = record["qa"]["question"]
+
+# Playground for question
+# question = (
+#     "According to the report, how much interest expense "
+#     "did the company have in 2009? Include the units."
+# )
+
 print("\nQUESTION:", question)
 
 # 5. Send the context and question to Ollama
