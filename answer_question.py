@@ -106,4 +106,31 @@ request = Request(
 print("\nWaiting for Ollama...")
 
 with urlopen(request, timeout=180) as response:
+    # Reads Ollama’s HTTP response
     response_data = json.load(response)
+
+
+# 6. Parse the answer and print the comparison
+model_text = response_data["message"]["content"]
+
+try:
+    # reads the model’s answer, which is stored as text inside that response.
+    result = json.loads(model_text)
+except json.JSONDecodeError:
+    raise SystemExit(
+        f"Ollama returned content that could not be parsed as JSON:\n{model_text}"
+    )
+
+if not isinstance(result, dict):
+    raise SystemExit("Expected Ollama to return a JSON object.")
+
+expected_answer = record["qa"]["answer"]
+
+print("\nMODEL ANSWER:")
+print(result.get("answer"))
+
+print("\nEVIDENCE:")
+print(result.get("evidence"))
+
+print("\nEXPECTED ANSWER:")
+print(expected_answer)
