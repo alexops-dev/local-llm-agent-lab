@@ -1,0 +1,30 @@
+[
+  {
+    "id": "labor_percentage",
+    "record_index": 15,
+    "question": "What percentage of total reorganization items net consisted of labor-related deemed claim? Round to one decimal place.",
+    "expected_number": 65.6,
+    "tolerance": 0.05
+  },
+  {
+    "id": "professional_fees",
+    "record_index": 15,
+    "question": "What were professional fees in 2013, in millions?",
+    "expected_number": 199,
+    "tolerance": 0
+  },
+  {
+    "id": "fees_percentage",
+    "record_index": 15,
+    "question": "What percentage of total reorganization items net consisted of professional fees? Round to one decimal place.",
+    "expected_number": 7.5,
+    "tolerance": 0.05
+  },
+  {
+    "id": "missing_year",
+    "record_index": 15,
+    "question": "What were professional fees in 2012?",
+    "expected_number": null,
+    "tolerance": 0
+  }
+]
