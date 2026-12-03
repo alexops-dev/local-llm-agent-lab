@@ -66,11 +66,16 @@ print("Context for the model:\n", context)
 # It will read the expected answer after Ollama responds. It must stay out of the model’s input.
 question = record["qa"]["question"]
 
-# Playground for question
+# Playground 
+
+# Experiment: change the wording
 # question = (
 #     "According to the report, how much interest expense "
 #     "did the company have in 2009? Include the units."
 # )
+
+# Experiment: remove the evidence
+context = "No report excerpt is available."
 
 print("\nQUESTION:", question)
 
