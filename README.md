@@ -44,3 +44,12 @@ One small distinction: Python selects the record; Ollama reads the selected exce
 | 5. Add retrieval | Find relevant excerpts across reports | How documents are selected before answering |
 | 6. Add reusable skills | Instructions your agent explicitly loads | How instructions differ from executable tools |
 | 7. Make it usable | An API, logs, error handling, and automated checks | How someone else can operate and maintain it |
+
+# Find a value
+python3 answer_question.py 15 --question "What were professional fees in 2013, in millions?"
+
+# Calculate
+python3 answer_question.py 15 --question "What percentage of total reorganization items net consisted of professional fees?"
+
+# Recognize missing information
+python3 answer_question.py 15 --question "What were professional fees in 2012?"

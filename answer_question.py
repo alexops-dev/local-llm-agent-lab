@@ -18,6 +18,11 @@ parser.add_argument(
     help="Example number, starting at 0",
 )
 
+parser.add_argument(
+    "--question",
+    help="Ask your own question about the selected report",
+)
+
 args = parser.parse_args()
 
 # 2. Load the JSON and select that record
@@ -64,8 +69,11 @@ print("Context for the model:\n", context)
 # record["qa"] accesses the question-and-answer dictionary. 
 # The second lookup, ["question"], gets the question inside it.
 # It will read the expected answer after Ollama responds. It must stay out of the model’s input.
-question = record["qa"]["question"]
-
+question = (
+    args.question
+    if args.question is not None
+    else record["qa"]["question"]
+)
 # Playground 
 
 # Experiment: change the wording
@@ -75,7 +83,7 @@ question = record["qa"]["question"]
 # )
 
 # Experiment: remove the evidence
-context = "No report excerpt is available."
+# context = "No report excerpt is available."
 
 print("\nQUESTION:", question)
 
@@ -144,5 +152,8 @@ print(result.get("answer"))
 print("\nEVIDENCE:")
 print(result.get("evidence"))
 
-print("\nEXPECTED ANSWER:")
-print(expected_answer)
+if args.question is None:
+    print("\nDATASET EXPECTED ANSWER:")
+    print(expected_answer)
+else:
+    print("\nCustom question: check the answer against the report.")
