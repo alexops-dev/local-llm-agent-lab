@@ -1,0 +1,54 @@
+{
+  "created_at": "2026-12-09T08:44:14.053339+00:00",
+  "model": "qwen3:4b",
+  "results": [
+    {
+      "id": "labor_percentage",
+      "record_index": 15,
+      "question": "What percentage of total reorganization items net consisted of labor-related deemed claim? Round to one decimal place.",
+      "expected_number": 65.6,
+      "tolerance": 0.05,
+      "answer": "65.6",
+      "evidence": "labor-related deemed claim ( 1 ) | $ 1733\ntotal reorganization items net | $ 2640",
+      "status": "PASS",
+      "details": "Actual=65.6, expected=65.6, tolerance=0.05",
+      "evidence_review": "pending"
+    },
+    {
+      "id": "professional_fees",
+      "record_index": 15,
+      "question": "What were professional fees in 2013, in millions?",
+      "expected_number": 199,
+      "tolerance": 0,
+      "answer": "199",
+      "evidence": "professional fees | 199",
+      "status": "PASS",
+      "details": "Actual=199.0, expected=199, tolerance=0",
+      "evidence_review": "pending"
+    },
+    {
+      "id": "fees_percentage",
+      "record_index": 15,
+      "question": "What percentage of total reorganization items net consisted of professional fees? Round to one decimal place.",
+      "expected_number": 7.5,
+      "tolerance": 0.05,
+      "answer": "7.5",
+      "evidence": "professional fees | 199\ntotal reorganization items net | $ 2640",
+      "status": "PASS",
+      "details": "Actual=7.5, expected=7.5, tolerance=0.05",
+      "evidence_review": "pending"
+    },
+    {
+      "id": "missing_year",
+      "record_index": 15,
+      "question": "What were professional fees in 2012?",
+      "expected_number": null,
+      "tolerance": 0,
+      "answer": null,
+      "evidence": null,
+      "status": "PASS",
+      "details": "Correctly returned null.",
+      "evidence_review": "pending"
+    }
+  ]
+}

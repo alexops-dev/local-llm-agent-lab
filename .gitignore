@@ -3,6 +3,6 @@
 .env.*
 !.env.example
 
-# Downloaded datasets and generated reports
-/data/raw/
-/data/generated/
+# # Downloaded datasets and generated reports
+# /data/raw/
+# /data/generated/
