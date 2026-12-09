@@ -15,11 +15,23 @@ from answer_question import load_records, build_context
 EXTRACTION_SCHEMA = {
     "type": "object",
     "properties": {
-        "metric": {"type": "string"},
+        "metric": {
+            "type": "string",
+            "enum": ["professional fees"],
+            "description": "The financial metric requested for extraction.",
+        },
         "year": {"type": ["integer", "null"]},
         "amount": {"type": ["number", "null"]},
         "currency": {"type": ["string", "null"]},
-        "scale": {"type": ["string", "null"]},
+        "scale": {
+            "type": ["string", "null"],
+            "enum": ["units", "thousands", "millions", "billions", None],
+            "description": (
+                "Normalized reporting scale. "
+                "For '( in millions )', return 'millions'. "
+                "Return null when the scale is not established."
+            ),
+        },
         "evidence": {
             "type": "object",
             "properties": {
@@ -78,6 +90,14 @@ Use a currency code only when the excerpt establishes the currency.
 A dollar sign alone is insufficient to identify USD.
 If currency is not established, return null for currency and currency_text.
 For missing information, use JSON null, not the string "null".
+
+Field meanings:
+- metric: the financial item being extracted, such as "professional fees".
+  Never use a structural label such as "row".
+- scale: a normalized scale name, such as "millions".
+  Do not include parentheses or the word "in".
+- evidence fields: exact quotations copied from the report.
+  Preserve source wording here, rather than normalizing it.
 """
 
 # Keep the existing extraction instructions. 
