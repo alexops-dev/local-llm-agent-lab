@@ -9,11 +9,13 @@ from answer_question.py. Importing this module does not run the evaluation;
 the __main__ guard calls main only when this file is executed as a script.
 
 Expected answers are used only for checking, never included in the prompt.
-The evaluator does not train the model. Numeric checks allow each case's
+The evaluator does not train the model. Calculator calls are recorded per
+case; --no-tools disables them for a comparison run. Numeric checks allow each case's
 configured tolerance; missing-information cases expect JSON null. Evidence
 is saved for manual review, and units are not automatically validated.
 """
 
+import argparse
 import json
 import math
 import re
@@ -21,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import URLError
 
-from answer_question import load_records, build_context, ask_ollama
+from answer_question import MODEL, load_records, build_context, ask_ollama
 
 
 PROJECT_FOLDER = Path(__file__).resolve().parent
@@ -138,6 +140,9 @@ def main():
     Returns:
         None. Results are printed and written to disk by save_results.
     """
+    parser = argparse.ArgumentParser(description="Evaluate Q&A answers and record calculator traces.")
+    parser.add_argument("--no-tools", action="store_true", help="Run a direct-answer comparison")
+    args = parser.parse_args()
     cases_file = PROJECT_FOLDER / "tests" / "cases.json"
 
     with cases_file.open(encoding="utf-8") as file:
@@ -155,6 +160,7 @@ def main():
             "question": case["question"],
             "expected_number": case["expected_number"],
             "tolerance": case["tolerance"],
+            "tool_calls": [],
             "answer": None,
             "evidence": None,
             "status": "ERROR",
@@ -171,7 +177,10 @@ def main():
             context = build_context(records[index])
 
             # Only the report and question go to Ollama.
-            response = ask_ollama(context, case["question"])
+            response = ask_ollama(
+                context, case["question"], use_tools=not args.no_tools,
+                tool_trace=row["tool_calls"],
+            )
 
             row["answer"] = response["answer"]
             row["evidence"] = response["evidence"]
@@ -187,23 +196,27 @@ def main():
         results.append(row)
         print(f"  {row['status']}: {row['details']}", flush=True)
 
-    save_results(results)
+    save_results(results, use_tools=not args.no_tools)
 
 
-def save_results(results):
+def save_results(results, *, use_tools=True):
     """Write evaluation results to a timestamped JSON file and print totals.
 
     Args:
         results: A list of per-case dictionaries produced by main, including
-            questions, expectations, answers, evidence, statuses, and details.
+            questions, expectations, answers, evidence, tool calls, statuses,
+            and details.
+        use_tools: Whether calculator access was enabled for this run.
 
     Create data/generated if needed, then save an evaluation-<UTC time>.json
     report containing the UTC creation time, model label, and all case results.
     Print PASS, FAIL, and ERROR counts and the output path. Evidence review
     remains manual, regardless of the number of passing answer checks.
 
-    The model label is currently hard-coded as qwen3:4b. Keep it synchronized
-    with ask_ollama if the model changes; it is not read from the API response.
+    The model label comes from answer_question.MODEL. tools_enabled records
+    whether calculator access was allowed; each case stores actual tool calls.
+    An empty trace means no calculator call occurred. Traces are preserved
+    even when a later request fails. Answer PASS does not verify tool use.
 
     Returns:
         None. This function writes a file and prints the summary.
@@ -220,7 +233,8 @@ def save_results(results):
 
     report = {
         "created_at": now.isoformat(),
-        "model": "qwen3:4b",
+        "model": MODEL,
+        "tools_enabled": use_tools,
         "results": results,
     }
 
