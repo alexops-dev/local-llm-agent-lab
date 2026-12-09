@@ -12,6 +12,41 @@ from urllib.request import Request, urlopen
 
 from answer_question import load_records, build_context
 
+EXTRACTION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "metric": {"type": "string"},
+        "year": {"type": ["integer", "null"]},
+        "amount": {"type": ["number", "null"]},
+        "currency": {"type": ["string", "null"]},
+        "scale": {"type": ["string", "null"]},
+        "evidence": {
+            "type": "object",
+            "properties": {
+                "row": {"type": ["string", "null"]},
+                "year_header": {"type": ["string", "null"]},
+                "scale_text": {"type": ["string", "null"]},
+                "currency_text": {"type": ["string", "null"]},
+            },
+            "required": [
+                "row",
+                "year_header",
+                "scale_text",
+                "currency_text",
+            ],
+            "additionalProperties": False,
+        },
+    },
+    "required": [
+        "metric",
+        "year",
+        "amount",
+        "currency",
+        "scale",
+        "evidence",
+    ],
+    "additionalProperties": False,
+}
 
 def extract_fields(context):
     """Ask Ollama for structured data, without supplying expected answers."""
@@ -45,10 +80,17 @@ If currency is not established, return null for currency and currency_text.
 For missing information, use JSON null, not the string "null".
 """
 
+# Keep the existing extraction instructions. 
+# They explain the task; the schema defines the output’s structure.
+    instructions += (
+        "\nFollow this JSON Schema:\n"
+        + json.dumps(EXTRACTION_SCHEMA)
+    )
+
     payload = {
         "model": "qwen3:4b",
         "stream": False,
-        "format": "json",
+        "format": EXTRACTION_SCHEMA,
         "messages": [
             {"role": "system", "content": instructions},
             {"role": "user", "content": f"REPORT:\n{context}"},
