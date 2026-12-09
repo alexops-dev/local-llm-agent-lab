@@ -1,3 +1,19 @@
+"""Evaluate the local financial-report Q&A program against fixed test cases.
+
+Run from the terminal with: python3 evaluate.py
+
+Flow: load tests/cases.json -> load reports -> ask Ollama each question ->
+check its answer -> save a timestamped report under data/generated/.
+The reusable report-loading, context-building, and model-call functions come
+from answer_question.py. Importing this module does not run the evaluation;
+the __main__ guard calls main only when this file is executed as a script.
+
+Expected answers are used only for checking, never included in the prompt.
+The evaluator does not train the model. Numeric checks allow each case's
+configured tolerance; missing-information cases expect JSON null. Evidence
+is saved for manual review, and units are not automatically validated.
+"""
+
 import json
 import math
 import re
@@ -11,7 +27,25 @@ from answer_question import load_records, build_context, ask_ollama
 PROJECT_FOLDER = Path(__file__).resolve().parent
 
 def parse_number(answer):
-    """Accept a single number with optional currency, scale, or percent."""
+    """Convert a simply formatted model answer into a finite Python float.
+
+    Args:
+        answer: A string containing one number, optionally with a dollar sign,
+            thousands separators, or a supported suffix (%, percent, million,
+            or million dollars). For example, "65.6%" becomes 65.6 and
+            "$199 million" becomes 199.0.
+
+    Returns:
+        The numeric value with formatting removed. This function does not
+        convert scales or validate units: 65.6% stays 65.6, not 0.656, and
+        199 million stays 199, not 199000000. Questions and expected answers
+        must therefore use the same scale. Incorrect units can still pass.
+
+    Raises:
+        ValueError: If the answer is not a string, does not match the whole
+            supported format, or produces a non-finite number. Explanations
+            containing multiple numbers are rejected rather than guessed at.
+    """
     if not isinstance(answer, str):
         raise ValueError("Expected the answer to be a string.")
 
@@ -36,7 +70,26 @@ def parse_number(answer):
     return number
 
 def check_answer(answer, case):
-    """Return whether the answer passes, with a readable explanation."""
+    """Compare one model answer with a case's expected value.
+
+    Args:
+        answer: The model's answer string, or None for JSON null.
+        case: A test definition with expected_number and tolerance fields.
+            A null expected_number means the model should decline to answer.
+
+    Returns:
+        A (passed, explanation) tuple. For a null expectation, only Python
+        None passes; the string "null" does not. For a numeric expectation,
+        the absolute difference must be at most tolerance plus 1e-9 to allow
+        for floating-point rounding near the boundary. An unexpected None
+        is a normal failed answer, not a parsing error.
+
+    Raises:
+        ValueError: If a non-null answer cannot be parsed by parse_number.
+        KeyError: If a required test-definition field is missing.
+
+    This checks the answer value only, not its evidence, units, or reasoning.
+    """
     expected = case["expected_number"]
 
     if expected is None:
@@ -62,6 +115,29 @@ def check_answer(answer, case):
 
 
 def main():
+    """Run each configured question and save a report of the answer checks.
+
+    Read tests/cases.json and load the FinQA dataset once. For each case,
+    select its record, build report context, and call ask_ollama with only
+    that context and the question. Expected answers stay in this evaluator;
+    they are not sent to the model. This runs inference, not model training.
+
+    Store the returned answer and evidence, then assign a status:
+        PASS: The answer satisfies check_answer's comparison rule.
+        FAIL: The answer was checkable but did not satisfy that rule.
+        ERROR: A caught request, timeout, value, or key error prevented checking.
+
+    Errors caught inside the per-case try block are recorded so later cases
+    can continue. Startup errors, malformed cases accessed before that block,
+    and output-file errors are not caught here and stop the run.
+
+    Print progress and call save_results after all cases. Evidence is stored
+    for manual review; a PASS does not establish that the quotation supports
+    the answer or that the system is reliable beyond these cases.
+
+    Returns:
+        None. Results are printed and written to disk by save_results.
+    """
     cases_file = PROJECT_FOLDER / "tests" / "cases.json"
 
     with cases_file.open(encoding="utf-8") as file:
@@ -115,6 +191,26 @@ def main():
 
 
 def save_results(results):
+    """Write evaluation results to a timestamped JSON file and print totals.
+
+    Args:
+        results: A list of per-case dictionaries produced by main, including
+            questions, expectations, answers, evidence, statuses, and details.
+
+    Create data/generated if needed, then save an evaluation-<UTC time>.json
+    report containing the UTC creation time, model label, and all case results.
+    Print PASS, FAIL, and ERROR counts and the output path. Evidence review
+    remains manual, regardless of the number of passing answer checks.
+
+    The model label is currently hard-coded as qwen3:4b. Keep it synchronized
+    with ask_ollama if the model changes; it is not read from the API response.
+
+    Returns:
+        None. This function writes a file and prints the summary.
+
+    Raises:
+        OSError: If the output directory or report cannot be written.
+    """
     output_folder = PROJECT_FOLDER / "data" / "generated"
     output_folder.mkdir(parents=True, exist_ok=True)
 
